@@ -24,6 +24,21 @@ function encodeDeviceKey(key: Uint8Array): string {
   return bs58.encode(key); 
 }
 ```
+# Provenance Records
+
+GOSQAS will store any valid JSON as provenance record. 
+GOSQAS accepts [JSON5](https://json5.org/) encoded records, but converts all provided data to standard JSON before encrypting and storing.
+
+# Provenance Attachments
+
+GOSQAS can optionally store multiple attachments for each provenance record. 
+Attachments are encrypted and stored separately from the provenance record itself.
+
+> Note, GOSQAS stores the content type of the encrypted attachment as a metadata field, which is stored in the clear.
+
+# Timestamps
+
+GOSQAS automatically timestamps all provenance records and attachments when they are submitted to the system.
 
 # Endpoints
 
@@ -32,8 +47,79 @@ function encodeDeviceKey(key: Uint8Array): string {
 Relative URL: `/api/provenance/{deviceKey}`
 HTTP Verb: GET
 
-This endpoint retrieves the decrypted provenance records for a given device. The device key 
+This endpoint retrieves the decrypted provenance records for a given device. 
+As described above, the device key is a base58 encoded AES-CBC key.
+The endpoint returns an array of JSON encoded objects with the following structure:
+
+```json
+{
+    record: any, // whatever you passed to postProvenance
+    attachments?: string[], // array of attachment IDs, may be empty or undefined
+    timestamp: number // UTC epoch milliseconds when the record was submitted to GOSQAS
+}
+```
+
+Sample TS code to invoke getProvenance via [fetch](https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API):
+
+```ts
+// method takes the base58 encoded device key
+async function getProvenance(deviceKey: string) {
+    const response = await fetch(`${baseUrl}/provenance/${deviceKey}`, {
+        method: "GET",
+    });
+    return await response.json() as { record: any, attachments?: string[], timestamp: number }[];
+}
+```
 
 ## getAttachement
 
+Relative URL: `/attachment/{deviceKey}/{attachmentID}`
+HTTP Verb: GET
+
+This endpoint retrieves a single provenance attachment for a given device. 
+In addition to the device key URL parameter, this endpoint requires an attachmentID parameter. 
+This value is returned in the `attachments` array of a provenance record described above.
+The attachment is returned unencrypted as a blob with the content type that was specified when the record was created.
+
+Sample TS code to invoke getAttachment via [fetch](https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API):
+
+```ts
+async function getAttachment(deviceKey: string, attachmentID: string) {
+    const response = await fetch(`${baseUrl}/attachment/${deviceKey}/${attachmentID}`, {
+        method: "GET",
+    });
+    return await response.blob();
+}
+```
+
 ## postProvenance
+
+Relative URL: `/api/provenance/{deviceKey}`
+HTTP Verb: POST
+
+This endpoint accepts a single provenance record for a given device, encrypts it and then stores it for future retrieval.
+The provenance record is encoded as `multipart/form-data` to enable submission of binary attachments.
+The FormData submitted to this endpoint must have the following structure:
+
+* provenanceRecord: a single form field containing a JSON (or JSON5) stringified object
+* attachment: zero or more binary [Blobs](https://developer.mozilla.org/en-US/docs/Web/API/Blob)
+
+This endpoint will encrypt the provided record and all the attachments using the key provided. 
+It returns the records string identifier as well as an optional array of strings containing the identifier for each attachment provided.
+
+Sample TS code to invoke getAttachment via [fetch](https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API):
+
+```ts
+async function postProvenance(deviceKey: string, record: any, attachments: readonly Blob[]) {
+    const formData = new FormData();
+    formData.append("provenanceRecord", JSON.stringify(record));
+    for (const blob of attachments) {
+        formData.append("attachment", blob);
+    }
+    const response = await fetch(`${baseUrl}/provenance/${deviceKey}`, {
+        method: "POST",
+        body: formData,
+    });
+    return await response.json() as { record: string, attachments?: string[] };
+}
+```
