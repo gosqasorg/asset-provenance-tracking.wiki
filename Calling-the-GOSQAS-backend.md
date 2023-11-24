@@ -71,7 +71,7 @@ async function getProvenance(deviceKey: string) {
 }
 ```
 
-## getAttachement
+## getAttachment
 
 Relative URL: `/attachment/{deviceKey}/{attachmentID}`
 HTTP Verb: GET
