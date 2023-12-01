@@ -8,9 +8,11 @@ The base URL of the test deployment is `https://gosqasbe.azurewebsites.net`
 
 All data stored in the GOSQAS backend is encrypted with an AES-CBC key (128-, 192- and 256-bit key lengths are all supported). The device key is passed as a URL parameter to all the endpoints listed below. The device key is [Base-58 encoded](https://en.wikipedia.org/wiki/Binary-to-text_encoding#Base58) for use as a URL parameter. 
 
-Here is some example code for generating and encoding a 128-bit device key in Typescript using the [WebCrypto API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Crypto_API) (also available in NodeJS) and the [bs58 package](https://www.npmjs.com/package/bs58).
+Here is some example code for generating and encoding a 128-bit device key in Typescript using the [WebCrypto API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Crypto_API) (also available in NodeJS) and the [@urlpack/base58 package](https://github.com/daangn/urlpack/tree/main/packages/base58).
 
 ```ts
+import {encode as base58encode } from '@urlpack/base58'
+
 export async function makeDeviceKey(): Promise<Uint8Array> {
   const key = await crypto.subtle.generateKey({
     name: "AES-CBC",
@@ -21,7 +23,7 @@ export async function makeDeviceKey(): Promise<Uint8Array> {
 }
 
 function encodeDeviceKey(key: Uint8Array): string { 
-  return bs58.encode(key); 
+  return base58encode(key); 
 }
 ```
 # Provenance Records
