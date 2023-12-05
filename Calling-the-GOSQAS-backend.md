@@ -2,7 +2,7 @@ The new GOSQAS backend is implemented with [Azure Functions](https://azure.micro
 
 > Note, there is a test deployment of this backend, but any provenance data published to this endpoint will be destroyed prior to release of GOSQAS 2.0.
 
-The base URL of the test deployment is `https://gosqasbe.azurewebsites.net`
+The base URL of the test deployment is `https://gosqasbe.azurewebsites.net/api`. 
 
 # Device Key
 
